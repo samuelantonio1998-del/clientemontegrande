@@ -20,6 +20,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import ReportProblemButton from "@/components/ReportProblemButton";
 import { LogOut, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { canRedeemBuffet } from "../../supabase/functions/_shared/buffet-rules";
 
 export interface Transaction {
   id: string;
@@ -106,8 +107,7 @@ const Index = () => {
       setBuffetAvailable(profileRes.data.buffet_available);
       const earnedAt = profileRes.data.buffet_earned_at;
       setBuffetPending(
-        !!profileRes.data.buffet_available && !!earnedAt &&
-          !(txRes.data || []).some((tx: any) => tx.type === "meal" && tx.created_at > earnedAt)
+        !!profileRes.data.buffet_available && !canRedeemBuffet(earnedAt)
       );
       setClientCode(profileRes.data.client_code || "");
       setDisplayName(profileRes.data.display_name || "");
@@ -247,7 +247,7 @@ const Index = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.12, ease: "easeOut" }}
         >
-          <MealCounter meals={meals} discountAvailable={discountAvailable} buffetAvailable={buffetAvailable} />
+          <MealCounter meals={meals} discountAvailable={discountAvailable} buffetAvailable={buffetAvailable} buffetPending={buffetPending} />
         </motion.div>
 
         <motion.div

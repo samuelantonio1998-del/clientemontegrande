@@ -1,8 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getCorsHeaders, jsonResponse, preflightResponse } from "../_shared/cors.ts";
+import { jsonResponse, preflightResponse } from "../_shared/cors.ts";
+import { canRedeemBuffet, pointsAfterBuffet } from "../_shared/buffet-rules.ts";
 
 const DISCOUNT_VALUE_EUR = 10;
-const BUFFET_POINTS_COST = 200;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -15,8 +15,11 @@ Deno.serve(async (req) => {
       return jsonResponse(req, { error: "Unauthorized" }, 401);
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      return jsonResponse(req, { error: "Server configuration error" }, 500);
+    }
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     // 1. Auth: identificar quem chama
@@ -44,7 +47,8 @@ Deno.serve(async (req) => {
     }
 
     const { benefit_type, client_user_id } = body;
-    if (!benefit_type || !client_user_id) {
+    if (typeof benefit_type !== "string" || typeof client_user_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(client_user_id)) {
       return jsonResponse(req, { error: "Missing parameters" }, 400);
     }
     if (benefit_type !== "discount" && benefit_type !== "buffet") {
@@ -128,11 +132,12 @@ Deno.serve(async (req) => {
       return jsonResponse(req, { error: "buffet_not_available" }, 409);
     }
     const currentPoints = Number(profile.total_points) || 0;
-    if (!(await checkReturnedSince(profile.buffet_earned_at))) {
+    // The free meal itself is the return visit; no paid meal is required first.
+    if (!canRedeemBuffet(profile.buffet_earned_at)) {
       return jsonResponse(req, { error: "must_return_first" }, 409);
     }
     // Só desconta 200 se tinha pelo menos 200; caso contrário mantém os pontos.
-    const newPoints = currentPoints >= BUFFET_POINTS_COST ? currentPoints - BUFFET_POINTS_COST : currentPoints;
+    const newPoints = pointsAfterBuffet(currentPoints);
     const pointsDeducted = currentPoints - newPoints;
 
     const { data: updated, error: updErr } = await supabase
@@ -143,6 +148,8 @@ Deno.serve(async (req) => {
         buffet_earned_at: null,
       })
       .eq("user_id", client_user_id)
+      .eq("buffet_available", true)
+      .eq("total_points", currentPoints)
       .select("total_points, buffet_available");
 
     if (updErr || !updated || updated.length === 0) {

@@ -1,0 +1,2 @@
+# Architecture rules
+- Share buffet calendar-day eligibility and point calculation through `supabase/functions/_shared/buffet-rules.ts` between the function, client display, and tests so they cannot disagree.
