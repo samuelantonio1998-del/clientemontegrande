@@ -36,6 +36,13 @@
       "when": 1791909228034,
       "tag": "0004_buffet_earned_at_on_unlock",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796085381349,
+      "tag": "0005_tighten_ad_clicks_insert",
+      "breakpoints": true
     }
   ]
 }
