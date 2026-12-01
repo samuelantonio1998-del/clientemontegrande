@@ -21,6 +21,7 @@ interface EmailChangeEmailProps {
   siteName: string
   email: string
   newEmail: string
+  oldEmail?: string
   confirmationUrl: string
 }
 
