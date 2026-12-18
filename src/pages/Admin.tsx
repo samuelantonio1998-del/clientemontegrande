@@ -131,14 +131,16 @@ const Admin = () => {
         setFeedback(`Erro: ${error.message || "falha de rede"}`);
       } else if (data?.error) {
         const msg = data.error === "discount_not_available" ? "Desconto não disponível"
-          : data.error === "must_return_first" ? "O desconto só pode ser usado numa próxima visita"
+          : data.error === "must_return_first" ? "O desconto só pode ser usado numa próxima visita, num dia posterior ao dia em que foi conquistado."
           : data.error === "Forbidden" ? "Sem permissão (não é admin)"
           : data.error === "Unauthorized" ? "Sessão expirada — faça login novamente"
           : data.error === "Client not found" ? "Cliente não encontrado"
           : `Erro: ${data.error}`;
         setFeedback(msg);
+        toast.error(msg);
       } else if (data?.success) {
         setFeedback(t.discountRedeemed as string);
+        toast.success(t.discountRedeemed as string);
       } else {
         logger.error("redeem-benefit unexpected response:", data);
         setFeedback("Resposta inesperada do servidor");

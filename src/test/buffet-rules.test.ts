@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRedeemBuffet, pointsAfterBuffet } from "../../supabase/functions/_shared/buffet-rules";
+import { canRedeemBuffet, canRedeemDiscount, pointsAfterBuffet } from "../../supabase/functions/_shared/buffet-rules";
 
 describe("buffet redemption", () => {
   it("allows a later visit without an intervening paid meal", () => {
@@ -24,5 +24,14 @@ describe("buffet redemption", () => {
   });
   it("leaves balances below 200 unchanged", () => {
     expect(pointsAfterBuffet(160)).toBe(160);
+  });
+});
+
+describe("10€ discount redemption", () => {
+  it("rejects the discount on the day the 4th meal earned it", () => {
+    expect(canRedeemDiscount("2026-12-18T14:30:13Z", new Date("2026-12-18T14:32:00Z"))).toBe(false);
+  });
+  it("allows the discount on a later day without registering another meal first", () => {
+    expect(canRedeemDiscount("2026-12-18T14:30:13Z", new Date("2026-12-19T12:00:00Z"))).toBe(true);
   });
 });

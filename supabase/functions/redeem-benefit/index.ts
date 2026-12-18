@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsonResponse, preflightResponse } from "../_shared/cors.ts";
-import { canRedeemBuffet, pointsAfterBuffet } from "../_shared/buffet-rules.ts";
+import { canRedeemBuffet, canRedeemDiscount, pointsAfterBuffet } from "../_shared/buffet-rules.ts";
 
 const DISCOUNT_VALUE_EUR = 10;
 
@@ -66,24 +66,12 @@ Deno.serve(async (req) => {
       return jsonResponse(req, { error: "Client not found" }, 404);
     }
 
-    // 5. Validar regra "must_return_first": só pode resgatar se voltou após ganhar
-    const checkReturnedSince = async (earnedAt: string | null): Promise<boolean> => {
-      if (!earnedAt) return true;
-      const { data: mealsAfter } = await supabase
-        .from("transactions")
-        .select("id")
-        .eq("user_id", client_user_id)
-        .eq("type", "meal")
-        .gt("created_at", earnedAt)
-        .limit(1);
-      return !!(mealsAfter && mealsAfter.length > 0);
-    };
-
+    // 5. Regra "must_return_first": só num dia posterior ao da conquista
     if (benefit_type === "discount") {
       if (!profile.discount_available) {
         return jsonResponse(req, { error: "discount_not_available" }, 409);
       }
-      if (!(await checkReturnedSince(profile.discount_earned_at))) {
+      if (!canRedeemDiscount(profile.discount_earned_at)) {
         return jsonResponse(req, { error: "must_return_first" }, 409);
       }
 

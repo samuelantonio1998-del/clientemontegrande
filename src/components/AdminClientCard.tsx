@@ -1,5 +1,6 @@
 import { UtensilsCrossed, Gift } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { canRedeemBuffet, canRedeemDiscount } from "../../supabase/functions/_shared/buffet-rules";
 
 interface AdminClientCardProps {
   profile: {
@@ -9,6 +10,8 @@ interface AdminClientCardProps {
     consecutive_meals: number;
     discount_available: boolean;
     buffet_available: boolean;
+    discount_earned_at?: string | null;
+    buffet_earned_at?: string | null;
   };
   onRegisterWeekdayMeal: () => void;
   onRedeemDiscount: () => void;
@@ -26,6 +29,8 @@ const AdminClientCard = ({
   feedback,
 }: AdminClientCardProps) => {
   const { t } = useLanguage();
+  const discountReady = canRedeemDiscount(profile.discount_earned_at ?? null);
+  const buffetReady = canRedeemBuffet(profile.buffet_earned_at ?? null);
 
   return (
     <section className="border border-t-0 border-border bg-card">
@@ -64,11 +69,16 @@ const AdminClientCard = ({
           </h3>
           <button
             onClick={onRedeemDiscount}
-            disabled={actionLoading}
+            disabled={actionLoading || !discountReady}
             className="w-full py-3 bg-primary text-primary-foreground text-xs uppercase tracking-widest disabled:opacity-50 hover:opacity-90 transition-opacity"
           >
             {t.redeemDiscount as string}
           </button>
+          {!discountReady && (
+            <p className="text-sm text-foreground mt-2 text-center">
+              {t.benefitNextVisit as string}
+            </p>
+          )}
         </div>
       )}
 
@@ -79,11 +89,16 @@ const AdminClientCard = ({
           </h3>
           <button
             onClick={onRedeemBuffet}
-            disabled={actionLoading}
+            disabled={actionLoading || !buffetReady}
             className="w-full py-3 bg-primary text-primary-foreground text-xs uppercase tracking-widest disabled:opacity-50 hover:opacity-90 transition-opacity"
           >
             {t.redeemBuffet as string}
           </button>
+          {!buffetReady && (
+            <p className="text-sm text-foreground mt-2 text-center">
+              {t.benefitNextVisit as string}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground mt-2 text-center italic">
             {t.drinksExcluded as string}
           </p>
